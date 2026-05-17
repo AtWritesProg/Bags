@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "TIP — Tip Creators on Bags",
+  "short_name": "TIP",
+  "version": "0.1.0",
+  "description": "Turn every creator page into a Bags launchpad. Be the first tipper. Genesis #1 forever.",
+  "permissions": ["storage", "activeTab", "scripting", "tabs"],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://twitter.com/*",
+    "https://x.com/*",
+    "https://open.spotify.com/*",
+    "https://*.substack.com/*",
+    "https://public-api-v2.bags.fm/*"
+  ],
+  "background": {
+    "service_worker": "src/background/index.ts",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://x.com/*",
+        "https://twitter.com/*",
+        "https://open.spotify.com/*",
+        "https://*.substack.com/*"
+      ],
+      "js": ["src/content/index.tsx"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "src/popup/index.html",
+    "default_title": "TIP — Bags Wallet",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["bridge.js", "assets/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
