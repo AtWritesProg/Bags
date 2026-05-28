@@ -83,6 +83,13 @@ export function TipPanel({ creator, onClose }: Props) {
 
   // Load coin info and auto-detect wallet on mount
   useEffect(() => {
+    chrome.storage.local.get(['defaultSolAmount'], (result) => {
+      const defaultAmount = Number(result?.defaultSolAmount)
+      if (!Number.isNaN(defaultAmount) && defaultAmount > 0) {
+        dispatch({ type: 'SET_AMOUNT', amount: defaultAmount })
+      }
+    })
+
     chrome.runtime.sendMessage(
       { type: 'CHECK_COIN', handle: creator.handle, platform: creator.platform },
       (response) => {
@@ -152,19 +159,37 @@ export function TipPanel({ creator, onClose }: Props) {
               dispatch({ type: 'SET_STATUS', status: 'error', error: broadcastRes?.error ?? 'Broadcast failed' })
               return
             }
+            chrome.runtime.sendMessage({
+              type: 'SAVE_RECENT_TIP',
+              handle: creator.handle,
+              platform: creator.platform,
+              txSignature: broadcastRes.signature,
+              solAmount: state.solAmount,
+              isGenesis: !state.coin,
+            })
             dispatch({
               type: 'SET_SUCCESS',
               txSignature: broadcastRes.signature,
               isGenesis: !state.coin,
+              // TODO: replace hardcoded slot when mint endpoint returns actual genesis index.
               genesisSlot: 1,
             })
           },
         )
       } else if (signPayload.signature) {
+        chrome.runtime.sendMessage({
+          type: 'SAVE_RECENT_TIP',
+          handle: creator.handle,
+          platform: creator.platform,
+          txSignature: signPayload.signature,
+          solAmount: state.solAmount,
+          isGenesis: !state.coin,
+        })
         dispatch({
           type: 'SET_SUCCESS',
           txSignature: signPayload.signature,
           isGenesis: !state.coin,
+          // TODO: replace hardcoded slot when mint endpoint returns actual genesis index.
           genesisSlot: 1,
         })
       } else {

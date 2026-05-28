@@ -50,5 +50,16 @@ async function handleMessage(msg: BgMessage): Promise<unknown> {
     return { ok: true, signature }
   }
 
+  if (msg.type === 'SAVE_RECENT_TIP') {
+    await addRecentTip({
+      handle: msg.handle,
+      platform: msg.platform,
+      txSignature: msg.txSignature,
+      solAmount: msg.solAmount,
+      isGenesis: msg.isGenesis,
+    })
+    return { ok: true }
+  }
+
   throw new Error(`Unknown message type: ${(msg as { type: string }).type}`)
 }

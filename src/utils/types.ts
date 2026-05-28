@@ -46,6 +46,14 @@ export type BgMessage =
   | { type: 'BUILD_MINT_TX'; creator: CreatorInfo; walletAddress: string; solAmount: number }
   | { type: 'BUILD_SWAP_TX'; mint: string; walletAddress: string; solAmount: number }
   | { type: 'BROADCAST_TX'; signedTx: string }
+  | {
+      type: 'SAVE_RECENT_TIP'
+      handle: string
+      platform: Platform
+      txSignature: string
+      solAmount: number
+      isGenesis: boolean
+    }
   | { type: 'GET_WALLET'; platform: Platform; handle: string }
   | { type: 'GET_QUOTE'; mint: string; solAmount: number }
 

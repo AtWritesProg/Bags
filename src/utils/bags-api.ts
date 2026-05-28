@@ -23,6 +23,14 @@ async function api<T>(
   return res.json() as Promise<T>
 }
 
+function pickString(obj: Record<string, unknown>, keys: string[]): string | null {
+  for (const key of keys) {
+    const value = obj[key]
+    if (typeof value === 'string' && value.length > 0) return value
+  }
+  return null
+}
+
 export async function resolveCreatorWallet(
   platform: Platform,
   handle: string,
@@ -101,13 +109,17 @@ export async function createTokenInfo(
           ? { creator_spotify: creator.handle }
           : {}
 
-  const data = await api<{ token_info_id: string }>('POST', '/token-launch/create-token-info', apiKey, {
+  const data = await api<Record<string, unknown>>('POST', '/token-launch/create-token-info', apiKey, {
     name: `${creator.displayName} Bag`,
     symbol: creator.handle.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8),
     description: `The official Bags coin for ${creator.displayName}. Tipped into existence.`,
     ...platformField,
   })
-  return data.token_info_id
+  const tokenInfoId = pickString(data, ['token_info_id', 'tokenInfoId', 'id'])
+  if (!tokenInfoId) {
+    throw new Error('Bags API create-token-info missing token info id field')
+  }
+  return tokenInfoId
 }
 
 export async function buildMintTransaction(
@@ -116,13 +128,17 @@ export async function buildMintTransaction(
   solAmount: number,
   apiKey: string,
 ): Promise<string> {
-  const data = await api<{ transaction: string }>(
+  const data = await api<Record<string, unknown>>(
     'POST',
     '/token-launch/create-launch-transaction',
     apiKey,
     { token_info_id: tokenInfoId, buyer_wallet: buyerWallet, sol_amount: solAmount },
   )
-  return data.transaction
+  const transaction = pickString(data, ['transaction', 'tx', 'serializedTransaction', 'unsignedTransaction'])
+  if (!transaction) {
+    throw new Error('Bags API create-launch-transaction missing unsigned transaction')
+  }
+  return transaction
 }
 
 export async function buildSwapTransaction(
@@ -131,23 +147,31 @@ export async function buildSwapTransaction(
   solAmount: number,
   apiKey: string,
 ): Promise<string> {
-  const data = await api<{ transaction: string }>('POST', '/trade/swap', apiKey, {
+  const data = await api<Record<string, unknown>>('POST', '/trade/swap', apiKey, {
     mint,
     sol_amount: solAmount,
     wallet: walletAddress,
     direction: 'buy',
   })
-  return data.transaction
+  const transaction = pickString(data, ['transaction', 'tx', 'serializedTransaction', 'unsignedTransaction'])
+  if (!transaction) {
+    throw new Error('Bags API trade/swap missing unsigned transaction')
+  }
+  return transaction
 }
 
 export async function broadcastTransaction(
   signedTx: string,
   apiKey: string,
 ): Promise<string> {
-  const data = await api<{ signature: string }>('POST', '/solana/send-transaction', apiKey, {
+  const data = await api<Record<string, unknown>>('POST', '/solana/send-transaction', apiKey, {
     transaction: signedTx,
   })
-  return data.signature
+  const signature = pickString(data, ['signature', 'txSignature', 'txid'])
+  if (!signature) {
+    throw new Error('Bags API send-transaction missing signature')
+  }
+  return signature
 }
 
 export async function configureFeeShare(
